@@ -1985,6 +1985,7 @@ async function testProviderConnection(product, button) {
               <option value="nexar">Nexa Global Markup (fallback)</option>
               <option value="nexar_prime">Nexa Server 1 — Prime</option>
               <option value="nexar_alternate">Nexa Server 2 — Alternate</option>
+              <option value="nitro">Nitro Social Boosting</option>
               <option value="*">All providers</option>
             </select>
           </div>
