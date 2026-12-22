@@ -1900,17 +1900,23 @@ async function testProviderConnection(product, button) {
             </button>
           </div>
 
-        </div>
-      `
-    )}
+          <div class="panel">
+            <h3>Nitro — Social Boosting</h3>
+            <div class="field">
+              <label for="globalNitroType">Markup type</label>
+              <select id="globalNitroType">
+                <option value="percent">Percentage</option>
+                <option value="fixed">Fixed USD per 1,000</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="globalNitroValue">Markup value (USD)</label>
+              <input id="globalNitroValue" type="number" min="0" step="0.01" placeholder="0">
+            </div>
+            <button class="primary" id="saveGlobalNitro">Save Nitro Global Markup</button>
+          </div>
 
-    ${panel(
-      
-      "Nitro Social Boosting Markup",
-      "Set the default Nitro customer markup using existing pricing rules.",
-      `
-        <div class="field-grid"><div class="field"><label for="globalNitroType">Markup type</label><select id="globalNitroType"><option value="percent">Percentage</option><option value="fixed">Fixed USD per 1,000</option></select></div><div class="field"><label for="globalNitroValue">Markup value</label><input id="globalNitroValue" type="number" min="0" step="0.01"></div></div>
-        <button class="primary" id="saveGlobalNitro">Save Nitro Social Boosting Markup</button>
+        </div>
       `
     )}
 
