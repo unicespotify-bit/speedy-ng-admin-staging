@@ -1906,6 +1906,15 @@ async function testProviderConnection(product, button) {
 
     ${panel(
       
+      "Nitro Social Boosting Markup",
+      "Set the default Nitro customer markup using existing pricing rules.",
+      `
+        <div class="field-grid"><div class="field"><label for="globalNitroType">Markup type</label><select id="globalNitroType"><option value="percent">Percentage</option><option value="fixed">Fixed USD per 1,000</option></select></div><div class="field"><label for="globalNitroValue">Markup value</label><input id="globalNitroValue" type="number" min="0" step="0.01"></div></div>
+        <button class="primary" id="saveGlobalNitro">Save Nitro Social Boosting Markup</button>
+      `
+    )}
+
+    ${panel(
       "Live Provider Catalogues",
       "Load the latest available products directly from connected APIs.",
       `
@@ -1915,6 +1924,7 @@ async function testProviderConnection(product, button) {
               <option value="visual_numbers">Visual Numbers — YoungPG</option>
               <option value="social_logs">Social Logs — YoungPG</option>
               <option value="nexa_visual_numbers">Visual Numbers — Nexa</option>
+              <option value="social_boosting">Social Boosting — Nitro</option>
             </select>
           </div>
         </div>
@@ -2110,9 +2120,11 @@ async function loadLiveCatalogue() {
   if (!holder) return;
 
   if (product === "social_boosting") {
-    holder.innerHTML =
-      `<div class="empty-state">Nexar API is not configured yet. Live Social Boosting catalogue is unavailable.</div>`;
-    return;
+    holder.innerHTML = `<div class="empty-state">Loading Nitro catalogue…</div>`;
+    try { const result=await api("/api/admin/nitro/status"); const rows=result.services||[];
+      holder.innerHTML=`<div class="stats-grid"><div class="stat-card"><span>Provider balance (admin only)</span><strong>₦${Number(result.balance_ngn||0).toLocaleString()}</strong></div><div class="stat-card"><span>Services</span><strong>${rows.length}</strong></div></div><button class="secondary" id="refreshNitroCatalogue">Refresh catalogue</button><div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Category</th><th>Service</th><th>Supplier NGN/1,000</th><th>Base USD/1,000</th><th>Customer USD/1,000</th><th>Min/max</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${escapeHtml(String(x.service??x.id??""))}</td><td>${escapeHtml(String(x.platform??x.category??""))}</td><td>${escapeHtml(String(x.name??""))}<br><small>${escapeHtml(String(x.description??""))}</small></td><td>₦${Number(x.supplier_rate_ngn).toFixed(4)}</td><td>${Number(x.base_rate_usd).toFixed(4)}</td><td>${Number(x.customer_rate_usd).toFixed(4)}</td><td>${escapeHtml(String(x.min??"—"))}/${escapeHtml(String(x.max??"—"))}</td></tr>`).join("")}</tbody></table></div>`;
+      $("refreshNitroCatalogue").onclick=loadLiveCatalogue;
+    } catch(error) { holder.innerHTML=`<div class="empty-state">${escapeHtml(error.message)}</div>`; } return;
   }
 
   holder.innerHTML =
@@ -2284,11 +2296,7 @@ async function prepareLiveCatalogue() {
   holder.innerHTML =
     `<div class="empty-state">Choose your catalogue options and load the catalogue.</div>`;
 
-  if (product === "social_boosting") {
-    controls.innerHTML =
-      `<p class="muted">Nexar API is not configured. Social Boosting will be available after API credentials are added.</p>`;
-    return;
-  }
+  if (product === "social_boosting") { controls.innerHTML=`<p class="muted">Nitro supplier costs and balance are admin-only. Customer prices use Speedy’s existing exchange rate.</p>`; return; }
 if (product === "nexa_visual_numbers") {
 controls.innerHTML = `
 <div class="field-grid">
@@ -3419,6 +3427,7 @@ $("saveGlobalBoost").onclick = () =>
     "saveGlobalBoost",
     "Save Nexa Visual Numbers Markup"
   );
+      $("saveGlobalNitro").onclick = () => saveGlobalMarkup("nitro","social_boosting","globalNitroType","globalNitroValue","saveGlobalNitro","Save Nitro Social Boosting Markup");
       $("pricingSearch").addEventListener(
         "input",
         renderPricingTable
