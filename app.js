@@ -882,6 +882,15 @@ function renderNexarInbox() {
 
       <div class="support-inbox-grid">
         <div>
+          <div style="padding:12px;border:1px solid #263e61;border-radius:10px;margin-bottom:14px;">
+            <h3>Start a conversation</h3>
+            <p class="muted">Find any registered customer by email or customer ID.</p>
+            <input id="supportCustomerSearch" maxlength="100"
+              placeholder="Enter at least 2 characters"
+              style="width:100%;margin:8px 0;">
+            <button type="button" class="btn" id="searchSupportCustomersBtn">Search customers</button>
+            <div id="supportCustomerSearchResults" style="margin-top:10px;"></div>
+          </div>
           <div class="panel-head">
             <h3>Customer conversations</h3>
             <button type="button" class="btn" id="refreshSupportInboxBtn">
@@ -3473,12 +3482,15 @@ $("pricingTable").onclick = async event => {
         button.disabled = true;
 
         try {
-          await api("/api/admin/announcements", {
+          const result = await api("/api/admin/announcements", {
             method: "POST",
             body: JSON.stringify({ title, message, type })
           });
 
-          toast("Announcement published successfully.");
+          toast(
+            `Published to ${number(result.support_messages_created)} customer support inbox(es). Email accepted: ${number(result.emails_sent)}; email failures: ${number(result.emails_failed)}.`,
+            Number(result.emails_failed || 0) > 0
+          );
           await loadAnnouncements();
         } catch (error) {
           toast(error.message, true);
@@ -3501,6 +3513,47 @@ $("pricingTable").onclick = async event => {
           } else {
             renderSupportThread();
           }
+        };
+      }
+
+      const supportSearchButton = $("searchSupportCustomersBtn");
+      if (supportSearchButton) {
+        supportSearchButton.onclick = async () => {
+          const query = $("supportCustomerSearch").value.trim();
+          const resultsHolder = $("supportCustomerSearchResults");
+          if (query.length < 2) {
+            toast("Enter at least 2 characters to search.", true);
+            return;
+          }
+          supportSearchButton.disabled = true;
+          resultsHolder.innerHTML = '<div class="empty-state">Searching customers…</div>';
+          try {
+            const result = await api(
+              "/api/admin/support/customers?q=" + encodeURIComponent(query)
+            );
+            const customers = result.customers || [];
+            resultsHolder.innerHTML = customers.length
+              ? customers.map(customer => `
+                  <button type="button" class="btn" data-start-support-customer="${escapeHtml(customer.id)}"
+                    style="display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere;">
+                    ${escapeHtml(customer.email)} <small>· ${escapeHtml(customer.id)}</small>
+                  </button>
+                `).join("")
+              : '<div class="empty-state">No registered customer found.</div>';
+          } catch (error) {
+            resultsHolder.innerHTML = '<div class="empty-state">' + escapeHtml(error.message) + '</div>';
+          } finally {
+            supportSearchButton.disabled = false;
+          }
+        };
+      }
+
+      const supportSearchResults = $("supportCustomerSearchResults");
+      if (supportSearchResults) {
+        supportSearchResults.onclick = event => {
+          const button = event.target.closest("[data-start-support-customer]");
+          if (!button) return;
+          loadSupportConversation(button.dataset.startSupportCustomer, true);
         };
       }
 
